@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    function isValidAttachment() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/(jpeg|png|webp|gif)')
+          || request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'text/plain'
+          || request.resource.contentType == 'application/msword'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+    }
+
+    function canAccessConversation(conversationId) {
+      let conv = firestore.get(/databases/(default)/documents/conversations/$(conversationId));
+      return conv != null
+        && (conv.data.type == 'public' || request.auth.uid in conv.data.participantIds);
+    }
+
+    function isConversationParticipant(conversationId) {
+      let conv = firestore.get(/databases/(default)/documents/conversations/$(conversationId));
+      return conv != null && request.auth.uid in conv.data.participantIds;
+    }
+
+    match /avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidImage();
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /conversations/{conversationId}/{userId}/{fileName} {
+      allow read: if isSignedIn() && canAccessConversation(conversationId);
+      allow write: if isSignedIn()
+        && request.auth.uid == userId
+        && isConversationParticipant(conversationId)
+        && isValidAttachment();
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

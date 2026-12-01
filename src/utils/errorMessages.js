@@ -1,0 +1,35 @@
+const ERROR_MAP = {
+  'auth/email-already-in-use': 'An account with this email already exists.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/invalid-credential': 'Incorrect email or password.',
+  'auth/wrong-password': 'Incorrect email or password.',
+  'auth/user-not-found': 'No account found with that email.',
+  'auth/weak-password': 'Password is too weak. Use at least 8 characters.',
+  'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
+  'auth/popup-closed-by-user': 'Google sign-in popup was closed before completing.',
+  'auth/popup-blocked': 'Popup was blocked by your browser. Please allow popups for this site.',
+  'auth/requires-recent-login': 'Please enter your current password to confirm this change.',
+  'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+  'permission-denied': 'You do not have permission to perform this action.',
+  'storage/unauthorized': 'You do not have permission to access this file.',
+  'storage/quota-exceeded': 'Storage quota has been exceeded.',
+  'storage/canceled': 'Upload was canceled.',
+  USERNAME_TAKEN: 'That username is already taken. Please choose another.',
+  USER_BLOCKED: 'You cannot message this user because one of you has blocked the other.',
+  STORAGE_DISABLED: 'File uploads are disabled in the current Firebase configuration.',
+};
+
+export function getFriendlyErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
+  if (!error) return fallback;
+  const code = error.code || error.message;
+  if (code && ERROR_MAP[code]) {
+    return ERROR_MAP[code];
+  }
+  if (typeof error.message === 'string' && error.message.length > 0 && error.message.length < 180) {
+    if (error.message.includes('PERMISSION_DENIED') || error.message.includes('Missing or insufficient permissions')) {
+      return ERROR_MAP['permission-denied'];
+    }
+    return error.message;
+  }
+  return fallback;
+}
