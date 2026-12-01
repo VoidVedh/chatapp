@@ -10,8 +10,15 @@ const ERROR_MAP = {
   'auth/popup-blocked': 'Popup was blocked by your browser. Please allow popups for this site.',
   'auth/requires-recent-login': 'Please enter your current password to confirm this change.',
   'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+  'auth/unauthorized-domain':
+    'This domain is not authorized in Firebase Authentication. Add it under Authentication > Settings > Authorized domains.',
+  'auth/operation-not-allowed':
+    'This sign-in method is not enabled in Firebase Authentication yet.',
   'permission-denied': 'You do not have permission to perform this action.',
+  'unavailable': 'Firebase service is temporarily unavailable. Check your internet connection.',
   'storage/unauthorized': 'You do not have permission to access this file.',
+  'storage/bucket-not-found': 'Firebase Storage is not enabled for this project.',
+  'storage/project-not-found': 'Firebase Storage is not configured for this project.',
   'storage/quota-exceeded': 'Storage quota has been exceeded.',
   'storage/canceled': 'Upload was canceled.',
   USERNAME_TAKEN: 'That username is already taken. Please choose another.',

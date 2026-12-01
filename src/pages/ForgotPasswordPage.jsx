@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { requestPasswordReset } from '../services/authService';
+import { isFirebaseConfigured } from '../services/firebase';
 import { validateEmail } from '../utils/validators';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
@@ -43,6 +44,13 @@ export function ForgotPasswordPage() {
         </>
       }
     >
+      {!isFirebaseConfigured && (
+        <div className="alert alert-warning" role="alert">
+          Firebase environment variables are not configured yet. Add your VITE_FIREBASE_*
+          variables in .env or Vercel Project Settings.
+        </div>
+      )}
+
       {error && (
         <div className="alert alert-error" role="alert">
           {error}
@@ -75,7 +83,11 @@ export function ForgotPasswordPage() {
           />
         </div>
 
-        <button type="submit" className="btn btn-primary auth-submit" disabled={submitting}>
+        <button
+          type="submit"
+          className="btn btn-primary auth-submit"
+          disabled={submitting || !isFirebaseConfigured}
+        >
           {submitting ? 'Sending link...' : 'Send reset link'}
         </button>
       </form>

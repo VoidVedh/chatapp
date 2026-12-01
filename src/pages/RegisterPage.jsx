@@ -87,6 +87,13 @@ export function RegisterPage() {
         </>
       }
     >
+      {!isFirebaseConfigured && (
+        <div className="alert alert-warning" role="alert">
+          Firebase environment variables are not configured yet. Add your VITE_FIREBASE_*
+          variables in .env (locally) or in Vercel Project Settings &gt; Environment Variables.
+        </div>
+      )}
+
       {error && (
         <div className="alert alert-error" role="alert">
           {error}
