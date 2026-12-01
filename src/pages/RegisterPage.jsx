@@ -16,7 +16,7 @@ import {
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export function RegisterPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userProfile } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
 
@@ -30,7 +30,7 @@ export function RegisterPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated) {
+  if (isAuthenticated && userProfile && !submitting) {
     return <Navigate to="/chat" replace />;
   }
 
@@ -60,7 +60,6 @@ export function RegisterPage() {
       navigate('/verify-email', { replace: true });
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   };
@@ -74,7 +73,6 @@ export function RegisterPage() {
       navigate('/chat', { replace: true });
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   };

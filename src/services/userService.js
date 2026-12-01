@@ -82,7 +82,7 @@ export async function updateUserProfile(uid, updates) {
   if (auth.currentUser && auth.currentUser.uid === uid) {
     await updateProfile(auth.currentUser, {
       displayName: trimmedName,
-      photoURL: photoURL || null,
+      photoURL: photoURL || '',
     });
   }
 

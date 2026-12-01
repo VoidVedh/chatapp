@@ -13,13 +13,20 @@ dist
 dist-ssr
 *.local
 
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+.secrets
 
-# Firebase local cache
+# Firebase local cache and test artifacts
 .firebase
+playwright-report
+test-results
+coverage
 
 # Editor directories and files
 .vscode/*

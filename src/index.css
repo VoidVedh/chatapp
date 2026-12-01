@@ -400,11 +400,39 @@ dialog.app-modal::backdrop {
   gap: 16px;
 }
 
+/* Shared brand mark */
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 1.12rem;
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.auth-brand:hover {
+  text-decoration: none;
+}
+
+.auth-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 /* Toast notifications */
 .toast-region {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  top: 16px;
   z-index: 1000;
   display: flex;
   flex-direction: column;

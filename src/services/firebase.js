@@ -74,8 +74,8 @@ setPersistence(auth, browserLocalPersistence).catch(() => {
 
 if (useEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  connectDatabaseEmulator(rtdb, '127.0.0.1', 9000);
+  connectFirestoreEmulator(db, '127.0.0.1', 8088);
+  connectDatabaseEmulator(rtdb, '127.0.0.1', 9005);
   if (storage) {
     connectStorageEmulator(storage, '127.0.0.1', 9199);
   }

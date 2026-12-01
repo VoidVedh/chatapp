@@ -142,16 +142,8 @@ service cloud.firestore {
         || request.resource.data.uid == resource.data.uid;
     }
 
-    function hasRequiredFields(data, fields) {
-      return data.keys().hasAll(fields);
-    }
-
-    function hasOnlyAllowedFields(data, fields) {
-      return data.keys().hasOnly(fields);
-    }
-
     function hasExactFields(data, fields) {
-      return hasRequiredFields(data, fields) && hasOnlyAllowedFields(data, fields);
+      return data.size() == fields.size() && data.keys().hasOnly(fields);
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -159,8 +151,7 @@ service cloud.firestore {
     }
 
     function isValidUrl(url) {
-      return url is string
-        && (url.matches('^https://.*') || url.matches('^http://.*'));
+      return url is string && url.matches('^https?://.*');
     }
 
     function isValidOptionalUrl(url, maxLen) {
@@ -359,29 +350,22 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
-    function isValidParticipantProfileEntry(entry, uid) {
+    function isValidParticipantProfileEntry(entry) {
       return entry is map
-        && hasOnlyAllowedFields(entry, ['uid', 'displayName', 'username', 'photoURL', 'availability'])
-        && (!('uid' in entry) || entry.uid == uid)
-        && (!('displayName' in entry) || (entry.displayName is string && entry.displayName.size() <= 60))
-        && (!('username' in entry) || (entry.username is string && entry.username.size() <= 40))
-        && (!('photoURL' in entry) || isValidOptionalUrl(entry.photoURL, 1000))
-        && (!('availability' in entry) || isValidAvailability(entry.availability));
+        && entry.keys().hasOnly(['displayName', 'username', 'photoURL'])
+        && entry.get('displayName', '') is string
+        && entry.get('displayName', '').size() <= 60
+        && entry.get('username', '') is string
+        && entry.get('username', '').size() <= 40
+        && isValidOptionalUrl(entry.get('photoURL', ''), 1000);
     }
 
     function isValidLastMessage(lm) {
       return lm == null
         || (
           lm is map
-          && hasExactFields(lm, [
-            'id',
-            'text',
-            'senderId',
-            'senderName',
-            'type',
-            'createdAt',
-            'isDeleted'
-          ])
+          && lm.size() == 7
+          && lm.keys().hasOnly(['id', 'text', 'senderId', 'senderName', 'type', 'createdAt', 'isDeleted'])
           && lm.id is string && lm.id.size() >= 1 && lm.id.size() <= 128
           && lm.text is string && lm.text.size() <= 2000
           && lm.senderId is string && lm.senderId.size() >= 1 && lm.senderId.size() <= 128
@@ -440,115 +424,132 @@ service cloud.firestore {
         && data.readSeq is map;
     }
 
-    function isValidSelfReadByChange(changed) {
+    function isValidSeqValue(val, maxSeq) {
+      return val is int && val >= 0 && val <= maxSeq;
+    }
+
+    function isValidSelfReadByChange(data, prev, changed, uid) {
       return !changed.hasAny(['readBy'])
         || (
-          request.resource.data.readBy.diff(resource.data.readBy).affectedKeys().hasOnly([request.auth.uid])
-          && request.auth.uid in request.resource.data.readBy
-          && request.resource.data.readBy[request.auth.uid] == request.time
+          data.readBy is map
+          && data.readBy.diff(prev.readBy).affectedKeys().hasOnly([uid])
+          && uid in data.readBy
+          && data.readBy[uid] == request.time
         );
     }
 
-    function isValidSelfReadSeqChange(changed, maxSeq) {
+    function isValidSelfReadSeqChange(data, prev, changed, uid, maxSeq) {
       return !changed.hasAny(['readSeq'])
         || (
-          request.resource.data.readSeq.diff(resource.data.readSeq).affectedKeys().hasOnly([request.auth.uid])
-          && request.auth.uid in request.resource.data.readSeq
-          && request.resource.data.readSeq[request.auth.uid] is int
-          && request.resource.data.readSeq[request.auth.uid] >= 0
-          && request.resource.data.readSeq[request.auth.uid] <= maxSeq
+          data.readSeq is map
+          && data.readSeq.diff(prev.readSeq).affectedKeys().hasOnly([uid])
+          && uid in data.readSeq
+          && isValidSeqValue(data.readSeq[uid], maxSeq)
         );
     }
 
-    function isValidSelfParticipantProfileChange(changed) {
+    function isValidSelfParticipantProfileChange(data, prev, changed, uid) {
       return !changed.hasAny(['participantProfiles'])
         || (
-          request.resource.data.participantProfiles.diff(resource.data.participantProfiles).affectedKeys().hasOnly([request.auth.uid])
+          data.participantProfiles is map
+          && data.participantProfiles.diff(prev.participantProfiles).affectedKeys().hasOnly([uid])
           && (
-            !(request.auth.uid in request.resource.data.participantProfiles)
-            || isValidParticipantProfileEntry(request.resource.data.participantProfiles[request.auth.uid], request.auth.uid)
+            !(uid in data.participantProfiles)
+            || isValidParticipantProfileEntry(data.participantProfiles[uid])
           )
         );
     }
 
-    // Conversation Update Case 1: Participant updating message metadata on send/edit/delete
-    function isValidConversationMessageMetadataUpdate(changed) {
-      return request.auth.uid in resource.data.participantIds
-        && isNotBlockedInDirect(resource.data)
-        && changed.hasOnly(['lastMessage', 'updatedAt', 'messageSeq', 'readBy', 'readSeq', 'participantProfiles'])
-        && request.resource.data.updatedAt == request.time
+    // Cases 1 & 2: Participant marking read or updating message metadata on send/edit/delete
+    function isValidParticipantMetadataUpdate(data, prev, changed, uid) {
+      return changed.hasOnly(['lastMessage', 'updatedAt', 'messageSeq', 'readBy', 'readSeq', 'participantProfiles'])
+        && uid in prev.participantIds
+        && isValidSelfReadByChange(data, prev, changed, uid)
+        && isValidSelfReadSeqChange(data, prev, changed, uid, data.messageSeq)
         && (
+          // Case 2: Mark conversation read only
+          changed.hasOnly(['readBy', 'readSeq'])
+          // Case 1: Send / edit / delete message metadata
+          || (
+            data.updatedAt == request.time
+            && data.messageSeq is int
+            && (!changed.hasAny(['lastMessage']) || isValidLastMessage(data.lastMessage))
+            && (
+              data.messageSeq == prev.messageSeq
+              || (
+                data.messageSeq == prev.messageSeq + 1
+                && data.lastMessage != null
+                && data.lastMessage.senderId == uid
+                && data.lastMessage.isDeleted == false
+              )
+            )
+            && isValidSelfParticipantProfileChange(data, prev, changed, uid)
+            && isNotBlockedInDirect(prev)
+          )
+        );
+    }
+
+    // Cases 3, 4 & 5: Group/public membership (self-join, leave) and owner/admin management
+    function isValidGroupOrPublicUpdate(conversationId, data, prev, changed, uid) {
+      let memberPath = /databases/$(database)/documents/conversations/$(conversationId)/members/$(uid);
+      return changed.hasOnly(['name', 'description', 'photoURL', 'participantIds', 'participantProfiles', 'updatedAt'])
+        && prev.type in ['group', 'public']
+        && data.updatedAt == request.time
+        && (
+          // Case 3: Authenticated user self-joining a public chatroom
           (
-            request.resource.data.messageSeq == resource.data.messageSeq + 1
-            && request.resource.data.lastMessage != null
-            && request.resource.data.lastMessage.senderId == request.auth.uid
-            && request.resource.data.lastMessage.isDeleted == false
+            prev.type == 'public'
+            && changed.hasOnly(['participantIds', 'participantProfiles', 'updatedAt'])
+            && !(uid in prev.participantIds)
+            && data.participantIds is list
+            && uid in data.participantIds
+            && data.participantIds.size() == prev.participantIds.size() + 1
+            && data.participantIds.size() <= 100
+            && data.participantIds.hasAll(prev.participantIds)
+            && isValidSelfParticipantProfileChange(data, prev, changed, uid)
           )
-          || request.resource.data.messageSeq == resource.data.messageSeq
-        )
-        && isValidSelfReadByChange(changed)
-        && isValidSelfReadSeqChange(changed, request.resource.data.messageSeq)
-        && isValidSelfParticipantProfileChange(changed);
-    }
-
-    // Conversation Update Case 2: Participant marking conversation as read
-    function isValidConversationMarkReadUpdate(changed) {
-      return request.auth.uid in resource.data.participantIds
-        && changed.hasOnly(['readBy', 'readSeq'])
-        && isValidSelfReadByChange(changed)
-        && isValidSelfReadSeqChange(changed, resource.data.messageSeq);
-    }
-
-    // Conversation Update Case 3: Authenticated user self-joining a public chatroom
-    function isValidPublicRoomSelfJoinUpdate(changed) {
-      return resource.data.type == 'public'
-        && !(request.auth.uid in resource.data.participantIds)
-        && request.auth.uid in request.resource.data.participantIds
-        && request.resource.data.participantIds.size() == resource.data.participantIds.size() + 1
-        && request.resource.data.participantIds.size() <= 100
-        && request.resource.data.participantIds.hasAll(resource.data.participantIds)
-        && changed.hasOnly(['participantIds', 'participantProfiles', 'updatedAt'])
-        && request.resource.data.updatedAt == request.time
-        && isValidSelfParticipantProfileChange(changed);
-    }
-
-    // Conversation Update Case 4: Non-owner member leaving a group or public chatroom
-    function isValidConversationLeaveUpdate(conversationId, changed) {
-      return resource.data.type in ['group', 'public']
-        && request.auth.uid in resource.data.participantIds
-        && !(request.auth.uid in request.resource.data.participantIds)
-        && request.resource.data.participantIds.size() == resource.data.participantIds.size() - 1
-        && resource.data.participantIds.hasAll(request.resource.data.participantIds)
-        && changed.hasOnly(['participantIds', 'updatedAt'])
-        && request.resource.data.updatedAt == request.time
-        && request.auth.uid != resource.data.createdBy
-        && (
-          !memberExists(conversationId, request.auth.uid)
-          || getMemberRole(conversationId, request.auth.uid) != 'owner'
+          // Case 4: Non-owner member leaving a group or public chatroom
+          || (
+            changed.hasOnly(['participantIds', 'updatedAt'])
+            && uid in prev.participantIds
+            && uid != prev.createdBy
+            && data.participantIds is list
+            && !(uid in data.participantIds)
+            && data.participantIds.size() == prev.participantIds.size() - 1
+            && prev.participantIds.hasAll(data.participantIds)
+            && (!exists(memberPath) || get(memberPath).data.role != 'owner')
+          )
+          // Case 5: Group/public owner or admin managing info or members
+          || (
+            (!changed.hasAny(['name']) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 80))
+            && (!changed.hasAny(['description']) || (data.description is string && data.description.size() <= 300))
+            && (!changed.hasAny(['photoURL']) || isValidOptionalUrl(data.photoURL, 1000))
+            && (
+              !changed.hasAny(['participantIds'])
+              || (
+                data.participantIds is list
+                && data.participantIds.size() >= 1
+                && data.participantIds.size() <= 100
+                && prev.createdBy in data.participantIds
+              )
+            )
+            && (!changed.hasAny(['participantProfiles']) || (data.participantProfiles is map && data.participantProfiles.size() <= 500))
+            && exists(memberPath)
+            && get(memberPath).data.role in ['owner', 'admin']
+          )
         );
     }
 
-    // Conversation Update Case 5: Group/public owner or admin managing info or members
-    function isValidConversationAdminUpdate(conversationId, changed) {
-      return resource.data.type in ['group', 'public']
-        && isConversationAdminOrOwner(conversationId)
-        && changed.hasOnly(['name', 'description', 'photoURL', 'participantIds', 'participantProfiles', 'updatedAt'])
-        && request.resource.data.updatedAt == request.time
-        && resource.data.createdBy in request.resource.data.participantIds
-        && request.resource.data.participantProfiles.size() <= 500;
-    }
-
+    // Domain validator for conversation updates (factored to stay well under CEL 1000-expression cap)
     function isValidConversationUpdate(conversationId) {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return isAuthenticated()
-        && isValidConversation(request.resource.data)
-        && areImmutableFieldsUnchanged(['type', 'createdBy', 'createdAt'])
+      let data = request.resource.data;
+      let prev = resource.data;
+      let uid = request.auth.uid;
+      let changed = data.diff(prev).affectedKeys();
+      return !changed.hasAny(['type', 'createdBy', 'createdAt'])
         && (
-          isValidConversationMessageMetadataUpdate(changed)
-          || isValidConversationMarkReadUpdate(changed)
-          || isValidPublicRoomSelfJoinUpdate(changed)
-          || isValidConversationLeaveUpdate(conversationId, changed)
-          || isValidConversationAdminUpdate(conversationId, changed)
+          isValidParticipantMetadataUpdate(data, prev, changed, uid)
+          || isValidGroupOrPublicUpdate(conversationId, data, prev, changed, uid)
         );
     }
 
@@ -691,46 +692,51 @@ service cloud.firestore {
     }
 
     function isValidMessageUpdateForConv(conv, conversationId) {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return request.auth.uid in conv.participantIds
-        && isNotBlockedInDirect(conv)
-        && resource.data.isDeleted == false
-        && isValidMessage(request.resource.data, conversationId)
+      let data = request.resource.data;
+      let prev = resource.data;
+      let uid = request.auth.uid;
+      let changed = data.diff(prev).affectedKeys();
+      return uid in conv.participantIds
+        && prev.isDeleted == false
         && (
           // Case A: Edit own message
           (
-            resource.data.senderId == request.auth.uid
-            && changed.hasOnly(['text', 'editedAt'])
-            && request.resource.data.text.size() >= 1
-            && request.resource.data.editedAt == request.time
+            changed.hasOnly(['text', 'editedAt'])
+            && prev.senderId == uid
+            && data.text is string
+            && data.text.size() >= 1
+            && data.text.size() <= 2000
+            && data.editedAt == request.time
           )
           // Case B: Soft-delete own message or group/public owner/admin moderation
           || (
-            (
-              resource.data.senderId == request.auth.uid
+            changed.hasOnly(['isDeleted', 'text', 'attachment', 'deletedAt', 'deletedBy'])
+            && data.isDeleted == true
+            && data.text == ''
+            && data.attachment == null
+            && data.deletedAt == request.time
+            && data.deletedBy == uid
+            && (
+              prev.senderId == uid
               || (conv.type in ['group', 'public'] && isConversationAdminOrOwner(conversationId))
             )
-            && changed.hasOnly(['isDeleted', 'text', 'attachment', 'deletedAt', 'deletedBy'])
-            && request.resource.data.isDeleted == true
-            && request.resource.data.text == ''
-            && request.resource.data.attachment == null
-            && request.resource.data.deletedAt == request.time
-            && request.resource.data.deletedBy == request.auth.uid
           )
           // Case C: Toggle own reaction
           || (
             changed.hasOnly(['reactions'])
-            && request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([request.auth.uid])
+            && data.reactions is map
+            && data.reactions.diff(prev.reactions).affectedKeys().hasOnly([uid])
             && (
-              !(request.auth.uid in request.resource.data.reactions)
+              !(uid in data.reactions)
               || (
-                request.resource.data.reactions[request.auth.uid] is list
-                && request.resource.data.reactions[request.auth.uid].size() <= 6
-                && request.resource.data.reactions[request.auth.uid].hasOnly(['👍', '❤️', '😂', '😮', '😢', '🔥'])
+                data.reactions[uid] is list
+                && data.reactions[uid].size() <= 6
+                && data.reactions[uid].hasOnly(['👍', '❤️', '😂', '😮', '😢', '🔥'])
               )
             )
           )
-        );
+        )
+        && isNotBlockedInDirect(conv);
     }
 
     function isValidReport(data) {
@@ -855,8 +861,7 @@ service cloud.firestore {
         && (
           !(request.auth.uid in request.resource.data.participantProfiles)
           || isValidParticipantProfileEntry(
-            request.resource.data.participantProfiles[request.auth.uid],
-            request.auth.uid
+            request.resource.data.participantProfiles[request.auth.uid]
           )
         )
         && (
@@ -870,7 +875,8 @@ service cloud.firestore {
             && !conversationId.matches('^dm_.*')
           )
         );
-      allow update: if isValidConversationUpdate(conversationId);
+      allow update: if isAuthenticated()
+        && isValidConversationUpdate(conversationId);
       allow delete: if isAuthenticated()
         && resource.data.type in ['group', 'public']
         && isConversationOwner(conversationId);

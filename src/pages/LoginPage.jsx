@@ -22,7 +22,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated) {
+  if (isAuthenticated && !submitting) {
     return <Navigate to={redirectTo} replace />;
   }
 
@@ -47,7 +47,6 @@ export function LoginPage() {
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   };
@@ -61,7 +60,6 @@ export function LoginPage() {
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(getFriendlyErrorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   };

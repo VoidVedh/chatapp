@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "vitest run --config vitest.rules.config.js",
+    "test:rules:emulated": "npx -y firebase-tools@latest emulators:exec --project demo-chatapp --only firestore,database,storage \"npm run test:rules\"",
     "test:e2e": "playwright test",
+    "test:e2e:emulated": "npx -y firebase-tools@latest emulators:exec --project demo-chatapp --only auth,firestore,database,storage \"npm run test:e2e\"",
     "emulators": "npx -y firebase-tools@latest emulators:start --project demo-chatapp"
   },
   "dependencies": {
