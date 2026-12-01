@@ -1,6 +1,8 @@
 # ChatApp
 
-A full-stack, real-time messaging web application built with **React**, **Vite**, and **Firebase** (Authentication, Cloud Firestore, Realtime Database, Cloud Storage, and Firebase Hosting).
+A full-stack, real-time messaging web application built with **React**, **Vite**, and **Firebase** (Authentication, Cloud Firestore, Realtime Database, and Cloud Storage), featuring an editorial newspaper UI (Classic Newsprint light mode & Night Press dark mode).
+
+**Live Demo:** https://chatapp-six-lyart.vercel.app/
 
 ---
 
