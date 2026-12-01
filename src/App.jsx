@@ -7,9 +7,6 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ToastContainer } from './components/common/ToastContainer';
 import { APP_NAME } from './utils/constants';
 
-const LandingPage = lazy(() =>
-  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage }))
-);
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
@@ -65,7 +62,7 @@ function DocumentTitleUpdater() {
     document.title = match
       ? match.title
       : pathname === '/'
-        ? `${APP_NAME} — Real-Time Messaging`
+        ? `Sign In | ${APP_NAME}`
         : `Page Not Found | ${APP_NAME}`;
   }, [pathname]);
 
@@ -87,7 +84,7 @@ export function AppRoutes() {
       <DocumentTitleUpdater />
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<LoginPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

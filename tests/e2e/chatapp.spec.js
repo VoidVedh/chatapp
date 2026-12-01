@@ -114,10 +114,11 @@ test.describe('ChatApp Full-Stack E2E (Two Real Users on Firebase Emulators)', (
       if (msg.type() === 'error') console.log('[bob console.error]', msg.text());
     });
 
-    // 1. Landing page + screenshot
+    // 1. Root route `/` renders the Login page directly with newspaper masthead
     await alicePage.goto('/');
-    await expect(alicePage.getByRole('heading', { level: 1 })).toBeVisible();
-    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '01-landing.png') });
+    await expect(alicePage.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await expect(alicePage.locator('html')).toHaveAttribute('data-theme', 'light');
+    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '01-login-newspaper.png') });
 
     // 2. Protected route blocks unauthenticated user
     await alicePage.goto('/chat');
@@ -180,10 +181,11 @@ test.describe('ChatApp Full-Stack E2E (Two Real Users on Firebase Emulators)', (
     await alicePage.getByRole('link', { name: 'Discover users and rooms' }).click();
     await expect(alicePage).toHaveURL(/\/discover$/);
     await alicePage.getByLabel('Search users by username or display name').fill(bob.username);
-    await expect(alicePage.getByText(bob.fullName)).toBeVisible();
+    const bobCard = alicePage.locator('.user-list-item', { hasText: `@${bob.username}` });
+    await expect(bobCard).toBeVisible();
     await expect(alicePage.getByText(bob.email)).toHaveCount(0);
 
-    await alicePage.getByRole('button', { name: 'Message' }).first().click();
+    await bobCard.getByRole('button', { name: 'Message' }).click();
     await expect(alicePage).toHaveURL(/\/chat\/dm_/);
 
     // 9. Alice sends first message while Bob is on /chat list -> Bob gets unread badge!
@@ -267,9 +269,9 @@ test.describe('ChatApp Full-Stack E2E (Two Real Users on Firebase Emulators)', (
     await expect(bobMessages.getByText('Shared a tiny test PNG attachment')).toBeVisible();
     await expect(bobMessages.locator('img.message-image').first()).toBeVisible();
 
-    // Capture Dark Mode Desktop Chat screenshot
+    // Capture Classic Newsprint (Light) Desktop Chat screenshot
     await dismissVisibleToasts(alicePage);
-    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '02-chat-dark.png') });
+    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '02-chat-newsprint.png') });
 
     // 15. Private group creation & role management (Alice creates group with Bob & promotes Bob)
     await alicePage.getByRole('link', { name: 'Groups' }).click();
@@ -277,7 +279,7 @@ test.describe('ChatApp Full-Stack E2E (Two Real Users on Firebase Emulators)', (
     await alicePage.getByRole('button', { name: 'Create Group' }).click();
     await alicePage.getByLabel('Group name').fill('Placement Prep Squad');
     await alicePage.getByLabel('Description (optional)').fill('System design & interview prep');
-    await alicePage.locator('.checkbox-item', { hasText: bob.fullName }).click();
+    await alicePage.locator('.checkbox-item', { hasText: `@${bob.username}` }).click();
     await alicePage.getByRole('button', { name: 'Create Private Group' }).click();
     await expect(alicePage).toHaveURL(/\/chat\//);
 
@@ -287,33 +289,35 @@ test.describe('ChatApp Full-Stack E2E (Two Real Users on Firebase Emulators)', (
 
     // Promote Bob to Admin in Group Info modal
     await alicePage.getByRole('button', { name: 'Conversation info and members' }).click();
-    await expect(alicePage.locator('dialog.app-modal').getByText(bob.fullName)).toBeVisible();
+    await expect(alicePage.locator('dialog.app-modal').getByText(`@${bob.username}`)).toBeVisible();
     await alicePage.getByRole('button', { name: 'Make Admin' }).click();
     await expect(alicePage.getByRole('button', { name: 'Demote' })).toBeVisible();
     await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '03-group-management.png') });
     await alicePage.getByRole('button', { name: 'Close dialog' }).click();
 
-    // 16. Dark / Light theme switching in Settings + Light Mode screenshot
+    // 16. Dark (Night Edition) / Light (Newsprint) theme switching in Settings
     await alicePage.getByRole('link', { name: 'Settings' }).click();
     await expect(alicePage).toHaveURL(/\/settings$/);
-    await alicePage.getByRole('radio', { name: 'Light' }).click();
-    await expect(alicePage.locator('html')).toHaveAttribute('data-theme', 'light');
+    await alicePage.getByRole('radio', { name: 'Dark', exact: true }).click();
+    await expect(alicePage.locator('html')).toHaveAttribute('data-theme', 'dark');
     await alicePage.getByRole('link', { name: 'Chats' }).click();
     await alicePage.locator('.conversation-item-btn').filter({ hasText: bob.fullName }).click();
     await expect(
       aliceMessages.getByText('Yes! Everything synced instantly.').first()
     ).toBeVisible();
     await dismissVisibleToasts(alicePage);
-    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '04-chat-light.png') });
+    await alicePage.waitForTimeout(200);
+    await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '04-chat-dark.png') });
 
-    // Switch back to Dark for mobile screenshot
-    await alicePage.getByRole('button', { name: 'Switch to dark theme' }).click();
-    await expect(alicePage.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // Switch back to Classic Newsprint (Light) for mobile screenshot
+    await alicePage.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(alicePage.locator('html')).toHaveAttribute('data-theme', 'light');
 
     // 17. Mobile responsive layout verification
     await alicePage.setViewportSize({ width: 390, height: 844 });
     await expect(alicePage.getByRole('button', { name: 'Back to conversations' })).toBeVisible();
     await dismissVisibleToasts(alicePage);
+    await alicePage.waitForTimeout(200);
     await alicePage.screenshot({ path: resolve(SCREENSHOTS_DIR, '05-mobile-chat.png') });
     await alicePage.getByRole('button', { name: 'Back to conversations' }).click();
     await expect(alicePage).toHaveURL(/\/chat$/);

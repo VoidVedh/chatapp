@@ -6,20 +6,20 @@ const STORAGE_KEY = 'color-scheme';
 function getStoredTheme() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') {
+    if (stored === 'dark' || stored === 'light' || stored === 'system') {
       return stored;
     }
   } catch {
     // Ignore storage access errors
   }
-  return 'system';
+  return 'light';
 }
 
 function getSystemTheme() {
   if (typeof window === 'undefined' || !window.matchMedia) {
-    return 'dark';
+    return 'light';
   }
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function applyThemeToDocument(themeMode) {
@@ -42,11 +42,7 @@ export function ThemeProvider({ children }) {
       nextTheme === 'dark' || nextTheme === 'light' ? nextTheme : 'system';
     setThemeState(normalized);
     try {
-      if (normalized === 'system') {
-        localStorage.removeItem(STORAGE_KEY);
-      } else {
-        localStorage.setItem(STORAGE_KEY, normalized);
-      }
+      localStorage.setItem(STORAGE_KEY, normalized);
     } catch {
       // Theme still applies in memory if storage is blocked
     }
@@ -56,7 +52,7 @@ export function ThemeProvider({ children }) {
   const toggleTheme = useCallback(() => {
     const currentResolved = theme === 'system' ? systemTheme : theme;
     const target = currentResolved === 'dark' ? 'light' : 'dark';
-    setTheme(target === systemTheme ? 'system' : target);
+    setTheme(target);
   }, [theme, systemTheme, setTheme]);
 
   useEffect(() => {
@@ -65,10 +61,9 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     if (!window.matchMedia) return undefined;
-    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
-      const nextSystem = media.matches ? 'light' : 'dark';
-      setSystemTheme(nextSystem);
+      setSystemTheme(media.matches ? 'dark' : 'light');
     };
     media.addEventListener('change', handleChange);
 

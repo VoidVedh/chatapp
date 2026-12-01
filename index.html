@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
     <script>
       try {
         var savedScheme = localStorage.getItem('color-scheme');
@@ -11,16 +18,20 @@
         if (savedScheme === 'dark' || savedScheme === 'light') {
           if (meta) meta.content = savedScheme;
           document.documentElement.dataset.theme = savedScheme;
+        } else if (savedScheme === 'system') {
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (meta) meta.content = 'light dark';
+          document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
         } else {
-          var prefersLight =
-            window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-          document.documentElement.dataset.theme = prefersLight ? 'light' : 'dark';
+          if (meta) meta.content = 'light';
+          document.documentElement.dataset.theme = 'light';
         }
       } catch (_e) {
-        document.documentElement.dataset.theme = 'dark';
+        document.documentElement.dataset.theme = 'light';
       }
     </script>
-    <title>ChatApp — Real-Time Messaging</title>
+    <title>ChatApp — Real-Time Dispatch</title>
   </head>
   <body>
     <div id="root"></div>

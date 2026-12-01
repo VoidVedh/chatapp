@@ -15,7 +15,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'VITE_USE_FIREBASE_EMULATORS=true npx vite --host 127.0.0.1 --port 4173',
+    command: 'VITE_USE_FIREBASE_EMULATORS=true npx vite --host 127.0.0.1 --port 4173 --bypass-lock',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 60000,

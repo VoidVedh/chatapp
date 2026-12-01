@@ -13,14 +13,9 @@ export function NotFoundPage() {
         The page you requested does not exist or may have moved.
       </p>
       <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-        <Link to={isAuthenticated ? '/chat' : '/'} className="btn btn-primary">
-          {isAuthenticated ? 'Back to Chats' : 'Go to Home'}
+        <Link to={isAuthenticated ? '/chat' : '/login'} className="btn btn-primary">
+          {isAuthenticated ? 'Back to Chats' : 'Back to Sign in'}
         </Link>
-        {!isAuthenticated && (
-          <Link to="/login" className="btn btn-secondary">
-            Sign in
-          </Link>
-        )}
       </div>
     </main>
   );

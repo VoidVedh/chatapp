@@ -15,9 +15,9 @@ export function PrivacyPage() {
             <h1>Privacy & Security Information</h1>
             <p>Transparent overview of how ChatApp stores, secures, and accesses your data.</p>
           </div>
-          <Link to={isAuthenticated ? '/settings' : '/'} className="btn btn-secondary btn-sm">
+          <Link to={isAuthenticated ? '/settings' : '/login'} className="btn btn-secondary btn-sm">
             <ArrowLeft size={15} aria-hidden="true" />
-            {isAuthenticated ? 'Back to Settings' : 'Back to Home'}
+            {isAuthenticated ? 'Back to Settings' : 'Back to Sign in'}
           </Link>
         </header>
 

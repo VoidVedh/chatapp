@@ -47,17 +47,17 @@ ChatApp solves these issues with a clean, interview-ready serverless architectur
 
 > Captured directly from the running application against the local Firebase Emulator Suite during automated two-user E2E verification.
 
-### Landing Page
-![Landing Page](docs/screenshots/01-landing.png)
+### Login Page (Newspaper Masthead)
+![Login Page](docs/screenshots/01-login-newspaper.png)
 
-### Real-Time Chat (Dark Mode — Replies, Reactions, Edits, Read Receipts, Image Attachment)
-![Desktop Chat Dark Mode](docs/screenshots/02-chat-dark.png)
+### Real-Time Chat (Classic Newsprint Edition — Replies, Reactions, Edits, Read Receipts, Attachment)
+![Desktop Chat Newsprint](docs/screenshots/02-chat-newsprint.png)
 
 ### Group Info & Role Management (Owner / Admin / Member)
 ![Group Management Modal](docs/screenshots/03-group-management.png)
 
-### Real-Time Chat (Light Mode)
-![Desktop Chat Light Mode](docs/screenshots/04-chat-light.png)
+### Real-Time Chat (Night Press Dark Mode)
+![Desktop Chat Night Edition](docs/screenshots/04-chat-dark.png)
 
 ### Responsive Mobile View
 ![Mobile Chat View](docs/screenshots/05-mobile-chat.png)

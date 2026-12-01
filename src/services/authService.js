@@ -18,7 +18,7 @@ import { setUserOffline } from './presenceService';
 import { normalizeUsername } from '../utils/validators';
 
 const DEFAULT_PREFERENCES = {
-  theme: 'dark',
+  theme: 'light',
   notifications: true,
   sound: true,
 };

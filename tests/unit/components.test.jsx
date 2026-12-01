@@ -115,9 +115,11 @@ describe('Core UI components and flows', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <ToastProvider>
-          <LoginPage />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <LoginPage />
+          </ToastProvider>
+        </ThemeProvider>
       </MemoryRouter>
     );
 
@@ -136,9 +138,11 @@ describe('Core UI components and flows', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <ToastProvider>
-          <RegisterPage />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <RegisterPage />
+          </ToastProvider>
+        </ThemeProvider>
       </MemoryRouter>
     );
 
@@ -156,7 +160,9 @@ describe('Core UI components and flows', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <ForgotPasswordPage />
+        <ThemeProvider>
+          <ForgotPasswordPage />
+        </ThemeProvider>
       </MemoryRouter>
     );
 

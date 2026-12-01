@@ -17,19 +17,39 @@ body,
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-app);
+  background-image: radial-gradient(rgba(20, 19, 17, 0.035) 1px, transparent 0);
+  background-size: 16px 16px;
   color: var(--text-primary);
-  line-height: 1.5;
+  line-height: 1.55;
+  text-align: start;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+:root[data-theme="dark"] body {
+  background-image: radial-gradient(rgba(242, 236, 224, 0.03) 1px, transparent 0);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--accent-hover);
 }
 
 button,
@@ -46,7 +66,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
@@ -66,19 +86,22 @@ button:disabled {
   white-space: nowrap !important;
 }
 
-/* Shared button system */
+/* Shared print button system */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
+  min-block-size: 38px;
   padding: 8px 16px;
   border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  font-size: 0.92rem;
+  border: 1px solid var(--border-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
   font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
   text-decoration: none;
 }
 
@@ -87,38 +110,44 @@ button:disabled {
 }
 
 .btn-primary {
-  background-color: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--ink-btn);
+  border-color: var(--ink-btn);
+  color: var(--ink-btn-text);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: var(--ink-btn-hover);
+  border-color: var(--ink-btn-hover);
 }
 
 .btn-secondary {
-  background-color: var(--bg-surface);
-  border-color: var(--border);
+  background-color: var(--bg-panel);
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--border-ink);
 }
 
 .btn-ghost {
   background-color: transparent;
+  border-color: transparent;
   color: var(--text-secondary);
 }
 
 .btn-ghost:hover:not(:disabled) {
   background-color: var(--bg-surface-hover);
+  border-color: var(--border);
   color: var(--text-primary);
 }
 
 .btn-danger {
   background-color: var(--danger);
-  color: #ffffff;
+  border-color: var(--danger);
+  color: #fbf8f1;
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -127,41 +156,44 @@ button:disabled {
 
 .btn-danger-soft {
   background-color: var(--danger-soft);
+  border-color: var(--danger);
   color: var(--danger);
 }
 
 .btn-danger-soft:hover:not(:disabled) {
   background-color: var(--danger);
-  color: #ffffff;
+  color: #fbf8f1;
 }
 
 .btn-sm {
-  min-height: 32px;
+  min-block-size: 32px;
   padding: 5px 11px;
-  font-size: 0.84rem;
+  font-size: 0.74rem;
 }
 
 .btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
+  min-inline-size: 36px;
+  min-block-size: 36px;
   padding: 6px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .btn-icon:hover:not(:disabled) {
   background-color: var(--bg-surface-hover);
+  border-color: var(--border);
   color: var(--text-primary);
 }
 
 .btn-icon.active {
   background-color: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -169,22 +201,25 @@ button:disabled {
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .form-label {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--text-primary);
 }
 
 .form-hint {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
 }
 
 .form-error {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: var(--danger);
 }
 
@@ -192,27 +227,27 @@ button:disabled {
 .textarea,
 .select {
   width: 100%;
-  min-height: 40px;
+  min-block-size: 40px;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background-color: var(--bg-input);
   color: var(--text-primary);
-  font-size: 0.93rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-size: 0.96rem;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .input:focus,
 .textarea:focus,
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--border-ink);
   outline: none;
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 2px 2px 0 var(--border-ink);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 84px;
+  min-block-size: 84px;
 }
 
 .input-with-action {
@@ -248,46 +283,49 @@ button:disabled {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  border: 1px solid transparent;
+  font-size: 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-left-width: 3px;
 }
 
 .alert-error {
   background-color: var(--danger-soft);
-  border-color: rgba(229, 72, 77, 0.3);
+  border-color: var(--danger);
   color: var(--danger);
 }
 
 .alert-success {
   background-color: var(--success-soft);
-  border-color: rgba(34, 197, 94, 0.3);
+  border-color: var(--success);
   color: var(--success);
 }
 
 .alert-warning {
   background-color: var(--warning-soft);
-  border-color: rgba(245, 158, 11, 0.3);
-  color: var(--warning);
-}
-
-.alert-info {
-  background-color: var(--accent-soft);
-  border-color: rgba(47, 111, 237, 0.3);
+  border-color: var(--warning);
   color: var(--text-primary);
 }
 
-/* Avatar & Presence */
+.alert-info {
+  background-color: var(--bg-surface);
+  border-color: var(--border-ink);
+  color: var(--text-primary);
+}
+
+/* Avatar & Presence (print square stamp style) */
 .avatar {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-full);
-  background-color: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-ink);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-weight: 700;
   flex-shrink: 0;
   user-select: none;
 }
@@ -296,40 +334,40 @@ button:disabled {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: var(--radius-full);
+  border-radius: 1px;
 }
 
 .avatar-sm {
   width: 32px;
   height: 32px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .avatar-md {
   width: 40px;
   height: 40px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .avatar-lg {
   width: 56px;
   height: 56px;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
 .avatar-xl {
   width: 84px;
   height: 84px;
-  font-size: 1.6rem;
+  font-size: 1.7rem;
 }
 
 .presence-dot {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: -3px;
+  bottom: -3px;
   width: 11px;
   height: 11px;
-  border-radius: var(--radius-full);
+  border-radius: 999px;
   border: 2px solid var(--bg-panel);
   background-color: var(--status-offline);
 }
@@ -353,8 +391,8 @@ button:disabled {
 /* Native modal <dialog> styling */
 dialog.app-modal {
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 2px solid var(--border-ink);
+  border-radius: var(--radius-sm);
   background-color: var(--bg-panel);
   color: var(--text-primary);
   width: min(520px, calc(100vw - 32px));
@@ -372,7 +410,7 @@ dialog.app-modal:modal {
 }
 
 dialog.app-modal::backdrop {
-  background-color: rgba(6, 10, 18, 0.65);
+  background-color: rgba(20, 19, 17, 0.58);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -382,14 +420,15 @@ dialog.app-modal::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+  border-bottom: 3px double var(--border-ink);
 }
 
 .modal-title {
   margin: 0;
-  font-size: 1.08rem;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
 .modal-body {
@@ -406,8 +445,9 @@ dialog.app-modal::backdrop {
   align-items: center;
   gap: 10px;
   color: var(--text-primary);
-  font-weight: 700;
-  font-size: 1.12rem;
+  font-family: var(--font-serif);
+  font-weight: 800;
+  font-size: 1.18rem;
   text-decoration: none;
   align-self: flex-start;
 }
@@ -420,8 +460,9 @@ dialog.app-modal::backdrop {
   width: 34px;
   height: 34px;
   border-radius: var(--radius-sm);
-  background-color: var(--accent);
-  color: #ffffff;
+  border: 1.5px solid var(--border-ink);
+  background-color: var(--ink-btn);
+  color: var(--ink-btn-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -447,25 +488,25 @@ dialog.app-modal::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
   background-color: var(--bg-panel);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-ink);
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
   font-size: 0.88rem;
 }
 
 .toast-item.success {
-  border-left: 3px solid var(--success);
+  border-left: 4px solid var(--success);
 }
 
 .toast-item.error {
-  border-left: 3px solid var(--danger);
+  border-left: 4px solid var(--danger);
 }
 
 .toast-item.info {
-  border-left: 3px solid var(--accent);
+  border-left: 4px solid var(--border-ink);
 }
 
 /* Skeletons */
@@ -478,7 +519,7 @@ dialog.app-modal::backdrop {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
 }
 
 @keyframes skeleton-shimmer {
@@ -507,23 +548,24 @@ dialog.app-modal::backdrop {
   justify-content: center;
   width: 52px;
   height: 52px;
-  border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
-  color: var(--accent);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-ink);
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
   margin-bottom: 4px;
 }
 
 .empty-state h2,
 .empty-state h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   color: var(--text-primary);
 }
 
 .empty-state p {
   margin: 0;
   max-width: 340px;
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   color: var(--text-secondary);
 }
 
@@ -536,14 +578,16 @@ dialog.app-modal::backdrop {
   justify-content: center;
   gap: 12px;
   color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
 }
 
 .spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: var(--radius-full);
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border);
+  border-top-color: var(--border-ink);
+  border-radius: 999px;
   animation: spin 0.7s linear infinite;
 }
 
@@ -558,20 +602,26 @@ dialog.app-modal::backdrop {
   align-items: center;
   justify-content: center;
   padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: 0.74rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   background-color: var(--bg-surface);
   color: var(--text-secondary);
 }
 
 .badge-accent {
   background-color: var(--accent);
-  color: var(--text-on-accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .badge-soft {
   background-color: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -583,7 +633,6 @@ dialog.app-modal::backdrop {
 
 ::-webkit-scrollbar-thumb {
   background-color: var(--border-strong);
-  border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-track {
