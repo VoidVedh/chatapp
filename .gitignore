@@ -22,8 +22,9 @@ dist-ssr
 *-firebase-adminsdk-*.json
 .secrets
 
-# Firebase local cache and test artifacts
+# Firebase and Vercel local cache and test artifacts
 .firebase
+.vercel
 playwright-report
 test-results
 coverage
