@@ -10,6 +10,16 @@ import {
 import { isRealtimeDatabaseConfigured, rtdb } from './firebase';
 
 const TYPING_STALE_MS = 8000;
+const RTDB_WRITE_TIMEOUT_MS = 1500;
+
+function withTimeout(promise, ms = RTDB_WRITE_TIMEOUT_MS) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+  ]);
+}
 
 export function startPresenceTracking(uid, availability = 'online') {
   if (!uid || !isRealtimeDatabaseConfigured) {
@@ -19,28 +29,34 @@ export function startPresenceTracking(uid, availability = 'online') {
   const connectedRef = ref(rtdb, '.info/connected');
   const statusRef = ref(rtdb, `status/${uid}`);
 
-  const unsubscribe = onValue(connectedRef, async (snapshot) => {
-    if (snapshot.val() === false) return;
+  const unsubscribe = onValue(
+    connectedRef,
+    async (snapshot) => {
+      if (snapshot.val() === false) return;
 
-    const offlinePayload = {
-      state: 'offline',
-      availability,
-      lastChanged: serverTimestamp(),
-    };
+      const offlinePayload = {
+        state: 'offline',
+        availability,
+        lastChanged: serverTimestamp(),
+      };
 
-    const activePayload = {
-      state: availability === 'offline' ? 'offline' : availability,
-      availability,
-      lastChanged: serverTimestamp(),
-    };
+      const activePayload = {
+        state: availability === 'offline' ? 'offline' : availability,
+        availability,
+        lastChanged: serverTimestamp(),
+      };
 
-    try {
-      await onDisconnect(statusRef).set(offlinePayload);
-      await set(statusRef, activePayload);
-    } catch {
-      // Presence errors should not crash the messaging UI
+      try {
+        await onDisconnect(statusRef).set(offlinePayload);
+        await set(statusRef, activePayload);
+      } catch {
+        // Presence errors should not crash the messaging UI
+      }
+    },
+    () => {
+      // Ignore RTDB connection/permission errors if Realtime Database is not enabled yet
     }
-  });
+  );
 
   return () => {
     unsubscribe();
@@ -52,16 +68,20 @@ export async function setUserAvailability(uid, availability) {
 
   const statusRef = ref(rtdb, `status/${uid}`);
   try {
-    await onDisconnect(statusRef).set({
-      state: 'offline',
-      availability,
-      lastChanged: serverTimestamp(),
-    });
-    await set(statusRef, {
-      state: availability === 'offline' ? 'offline' : availability,
-      availability,
-      lastChanged: serverTimestamp(),
-    });
+    await withTimeout(
+      Promise.all([
+        onDisconnect(statusRef).set({
+          state: 'offline',
+          availability,
+          lastChanged: serverTimestamp(),
+        }),
+        set(statusRef, {
+          state: availability === 'offline' ? 'offline' : availability,
+          availability,
+          lastChanged: serverTimestamp(),
+        }),
+      ])
+    );
   } catch {
     // Ignore transient RTDB errors
   }
@@ -72,11 +92,13 @@ export async function setUserOffline(uid, availability = 'online') {
 
   const statusRef = ref(rtdb, `status/${uid}`);
   try {
-    await set(statusRef, {
-      state: 'offline',
-      availability,
-      lastChanged: serverTimestamp(),
-    });
+    await withTimeout(
+      set(statusRef, {
+        state: 'offline',
+        availability,
+        lastChanged: serverTimestamp(),
+      })
+    );
   } catch {
     // Ignore if already signed out or offline
   }
@@ -101,7 +123,10 @@ export function subscribeToPresence(uids, onUpdate) {
       presenceMap[uid] = snapshot.val() || { state: 'offline', lastChanged: null };
       onUpdate({ ...presenceMap });
     };
-    onValue(statusRef, callback);
+    onValue(statusRef, callback, () => {
+      presenceMap[uid] = { state: 'offline', lastChanged: null };
+      onUpdate({ ...presenceMap });
+    });
     return { statusRef, callback };
   });
 
@@ -118,14 +143,16 @@ export async function setTypingStatus(conversationId, uid, displayName, isTyping
   const typingRef = ref(rtdb, `typing/${conversationId}/${uid}`);
   try {
     if (isTyping) {
-      await onDisconnect(typingRef).remove();
-      await set(typingRef, {
-        displayName: (displayName || 'Someone').slice(0, 60),
-        isTyping: true,
-        updatedAt: serverTimestamp(),
-      });
+      await withTimeout(onDisconnect(typingRef).remove());
+      await withTimeout(
+        set(typingRef, {
+          displayName: (displayName || 'Someone').slice(0, 60),
+          isTyping: true,
+          updatedAt: serverTimestamp(),
+        })
+      );
     } else {
-      await remove(typingRef);
+      await withTimeout(remove(typingRef));
     }
   } catch {
     // Ignore ephemeral typing errors
@@ -157,7 +184,9 @@ export function subscribeToTyping(conversationId, currentUid, onUpdate) {
     onUpdate(activeTypers);
   };
 
-  onValue(typingRef, callback);
+  onValue(typingRef, callback, () => {
+    onUpdate([]);
+  });
   return () => {
     off(typingRef, 'value', callback);
   };

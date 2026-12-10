@@ -12,7 +12,7 @@ import {
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export function VerifyEmailPage() {
-  const { user, userProfile, setUser } = useAuth();
+  const { user, userProfile, isEmailVerified, setEmailVerified } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
 
@@ -40,10 +40,9 @@ export function VerifyEmailPage() {
     setError('');
     try {
       const updated = await refreshAuthUser();
-      if (updated) {
-        setUser({ ...updated });
-      }
-      if (updated?.emailVerified) {
+      const verified = Boolean(updated?.emailVerified);
+      setEmailVerified?.(verified);
+      if (verified) {
         addToast({ message: 'Email verified!', type: 'success' });
         navigate('/chat', { replace: true });
       } else {
@@ -66,7 +65,7 @@ export function VerifyEmailPage() {
       title="Verify your email"
       subtitle={`We sent a verification link to ${user?.email || 'your email address'}.`}
     >
-      {user?.emailVerified && (
+      {isEmailVerified && (
         <div className="alert alert-success" role="status">
           <CheckCircle2 size={18} aria-hidden="true" />
           <span>Your email address is verified.</span>

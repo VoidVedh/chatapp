@@ -4,6 +4,7 @@ import {
   subscribeToLatestMessages,
 } from '../services/chatService';
 import { MESSAGES_PAGE_SIZE } from '../utils/constants';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 const EMPTY_STATE = {
   convId: null,
@@ -55,7 +56,7 @@ export function useMessages(conversationId) {
         setState({
           ...EMPTY_STATE,
           convId: conversationId,
-          error: err?.message || 'Failed to load messages.',
+          error: getFriendlyErrorMessage(err, 'Failed to load messages.'),
         });
       }
     );
@@ -87,7 +88,7 @@ export function useMessages(conversationId) {
     } catch (err) {
       setState((prev) => ({
         ...prev,
-        error: err?.message || 'Failed to load older messages.',
+        error: getFriendlyErrorMessage(err, 'Failed to load older messages.'),
       }));
     } finally {
       setLoadingOlder(false);

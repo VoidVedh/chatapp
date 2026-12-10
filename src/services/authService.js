@@ -35,9 +35,24 @@ function buildBaseUsername(seed) {
   return `user_${cleaned || 'chat'}`.slice(0, 18);
 }
 
+function sanitizePhotoURL(url) {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 1000 || !/^https?:\/\//.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
+function sanitizeDisplayName(name) {
+  const trimmed = String(name || '').trim().slice(0, 60);
+  return trimmed || 'Chat User';
+}
+
 async function createUserDocumentsAtomically(user, { displayName, username }) {
   const normalized = normalizeUsername(username);
-  const trimmedName = displayName.trim();
+  const trimmedName = sanitizeDisplayName(displayName);
+  const safePhotoURL = sanitizePhotoURL(user.photoURL);
   const userRef = doc(db, 'users', user.uid);
   const publicRef = doc(db, 'publicProfiles', user.uid);
   const usernameRef = doc(db, 'usernames', normalized);
@@ -63,7 +78,7 @@ async function createUserDocumentsAtomically(user, { displayName, username }) {
       email: user.email || '',
       username: normalized,
       displayName: trimmedName,
-      photoURL: user.photoURL || '',
+      photoURL: safePhotoURL,
       bio: '',
       availability: 'online',
       preferences: DEFAULT_PREFERENCES,
@@ -77,7 +92,7 @@ async function createUserDocumentsAtomically(user, { displayName, username }) {
       usernameLower: normalized,
       displayName: trimmedName,
       displayNameLower: trimmedName.toLowerCase(),
-      photoURL: user.photoURL || '',
+      photoURL: safePhotoURL,
       bio: '',
       availability: 'online',
       createdAt: now,
@@ -92,7 +107,7 @@ async function ensureUserProfileExists(user) {
     return userSnap.data();
   }
 
-  const displayName = user.displayName || user.email?.split('@')[0] || 'Chat User';
+  const displayName = sanitizeDisplayName(user.displayName || user.email?.split('@')[0]);
   const base = buildBaseUsername(user.email?.split('@')[0] || displayName);
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -109,7 +124,8 @@ async function ensureUserProfileExists(user) {
     }
   }
 
-  const fallbackUsername = `u_${user.uid.slice(0, 12).toLowerCase()}`;
+  const cleanUidSuffix = user.uid.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'member';
+  const fallbackUsername = `u_${cleanUidSuffix}`;
   await createUserDocumentsAtomically(user, { displayName, username: fallbackUsername });
   const created = await getDoc(doc(db, 'users', user.uid));
   return created.data();
@@ -150,13 +166,31 @@ export async function registerWithEmail({ fullName, username, email, password })
 
 export async function loginWithEmail(email, password) {
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-  await ensureUserProfileExists(credential.user);
+  try {
+    await ensureUserProfileExists(credential.user);
+  } catch (error) {
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignore cleanup signOut error
+    }
+    throw error;
+  }
   return credential.user;
 }
 
 export async function loginWithGoogle() {
   const credential = await signInWithPopup(auth, googleProvider);
-  await ensureUserProfileExists(credential.user);
+  try {
+    await ensureUserProfileExists(credential.user);
+  } catch (error) {
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignore cleanup signOut error
+    }
+    throw error;
+  }
   return credential.user;
 }
 

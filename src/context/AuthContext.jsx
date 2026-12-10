@@ -8,6 +8,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [userProfile, setUserProfile] = useState(null);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [loading, setLoading] = useState(isFirebaseConfigured);
@@ -19,6 +20,7 @@ export function AuthProvider({ children }) {
 
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
+      setEmailVerified(Boolean(firebaseUser?.emailVerified));
       if (!firebaseUser) {
         setUserProfile(null);
         setBlockedUsers([]);
@@ -75,8 +77,9 @@ export function AuthProvider({ children }) {
     blockedUidSet,
     loading,
     isAuthenticated: Boolean(user),
-    isEmailVerified: Boolean(user?.emailVerified),
+    isEmailVerified: emailVerified,
     setUser,
+    setEmailVerified,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

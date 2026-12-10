@@ -10,7 +10,7 @@ import { validateEmail } from '../utils/validators';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export function LoginPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userProfile } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,7 +22,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated && !submitting) {
+  if (isAuthenticated && userProfile && !submitting) {
     return <Navigate to={redirectTo} replace />;
   }
 

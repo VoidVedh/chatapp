@@ -24,7 +24,7 @@ function NewConversationContent({
 
   const [groupName, setGroupName] = useState('');
   const [groupDescription, setGroupDescription] = useState('');
-  const [selectedUids, setSelectedUids] = useState(new Set());
+  const [selectedProfiles, setSelectedProfiles] = useState(() => new Map());
   const [submitting, setSubmitting] = useState(false);
 
   const needsUsers = mode !== 'public' && Boolean(currentProfile?.uid);
@@ -48,6 +48,13 @@ function NewConversationContent({
   const users = searchResult.users;
 
   const handleStartDirect = async (targetProfile) => {
+    if (!currentProfile?.uid) {
+      onNotify({
+        message: 'Your profile is still loading. Please try again in a moment.',
+        type: 'error',
+      });
+      return;
+    }
     setSubmitting(true);
     try {
       const convId = await getOrCreateDirectConversation(currentProfile, targetProfile);
@@ -60,17 +67,24 @@ function NewConversationContent({
     }
   };
 
-  const toggleSelectUser = (uid) => {
-    setSelectedUids((prev) => {
-      const next = new Set(prev);
-      if (next.has(uid)) next.delete(uid);
-      else next.add(uid);
+  const toggleSelectUser = (profile) => {
+    setSelectedProfiles((prev) => {
+      const next = new Map(prev);
+      if (next.has(profile.uid)) next.delete(profile.uid);
+      else next.set(profile.uid, profile);
       return next;
     });
   };
 
   const handleCreateGroupOrRoom = async (event) => {
     event.preventDefault();
+    if (!currentProfile?.uid) {
+      onNotify({
+        message: 'Your profile is still loading. Please try again in a moment.',
+        type: 'error',
+      });
+      return;
+    }
     const err = validateGroupName(groupName);
     if (err) {
       onNotify({ message: err, type: 'error' });
@@ -79,8 +93,7 @@ function NewConversationContent({
 
     setSubmitting(true);
     try {
-      const memberProfiles =
-        mode === 'group' ? users.filter((u) => selectedUids.has(u.uid)) : [];
+      const memberProfiles = mode === 'group' ? Array.from(selectedProfiles.values()) : [];
       const convId = await createGroupConversation({
         type: mode === 'public' ? 'public' : 'group',
         name: groupName,
@@ -201,7 +214,7 @@ function NewConversationContent({
           {mode === 'group' && (
             <div className="form-field">
               <label className="form-label" htmlFor="group-member-filter">
-                Add initial members ({selectedUids.size} selected)
+                Add initial members ({selectedProfiles.size} selected)
               </label>
               <input
                 id="group-member-filter"
@@ -216,8 +229,8 @@ function NewConversationContent({
                   <label key={profile.uid} className="checkbox-item">
                     <input
                       type="checkbox"
-                      checked={selectedUids.has(profile.uid)}
-                      onChange={() => toggleSelectUser(profile.uid)}
+                      checked={selectedProfiles.has(profile.uid)}
+                      onChange={() => toggleSelectUser(profile)}
                     />
                     <Avatar src={profile.photoURL} name={profile.displayName} size="sm" />
                     <div>

@@ -15,6 +15,8 @@ const ERROR_MAP = {
   'auth/operation-not-allowed':
     'This sign-in method is not enabled in Firebase Authentication yet.',
   'permission-denied': 'You do not have permission to perform this action.',
+  'failed-precondition':
+    'A required Firestore database index is missing or still building. Try again in a moment.',
   'unavailable': 'Firebase service is temporarily unavailable. Check your internet connection.',
   'storage/unauthorized': 'You do not have permission to access this file.',
   'storage/bucket-not-found': 'Firebase Storage is not enabled for this project.',
@@ -28,15 +30,28 @@ const ERROR_MAP = {
 
 export function getFriendlyErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
   if (!error) return fallback;
+  const rawMessage = typeof error.message === 'string' ? error.message : '';
+  if (
+    rawMessage.includes('Cloud Firestore API has not been used') ||
+    rawMessage.includes('firestore.googleapis.com')
+  ) {
+    return 'Cloud Firestore is not enabled yet for this Firebase project. Create the Firestore database in the Firebase Console and deploy your security rules.';
+  }
+  if (rawMessage.includes('The query requires an index')) {
+    return ERROR_MAP['failed-precondition'];
+  }
   const code = error.code || error.message;
   if (code && ERROR_MAP[code]) {
     return ERROR_MAP[code];
   }
-  if (typeof error.message === 'string' && error.message.length > 0 && error.message.length < 180) {
-    if (error.message.includes('PERMISSION_DENIED') || error.message.includes('Missing or insufficient permissions')) {
+  if (rawMessage.length > 0 && rawMessage.length < 180) {
+    if (
+      rawMessage.includes('PERMISSION_DENIED') ||
+      rawMessage.includes('Missing or insufficient permissions')
+    ) {
       return ERROR_MAP['permission-denied'];
     }
-    return error.message;
+    return rawMessage;
   }
   return fallback;
 }

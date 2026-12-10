@@ -4,6 +4,7 @@ import {
   subscribeToUserConversations,
 } from '../services/chatService';
 import { playMessageSound, showBrowserNotification } from '../utils/notifications';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export function useConversations(
   uid,
@@ -80,7 +81,7 @@ export function useConversations(
         setState((prev) => ({
           ...prev,
           loadedUid: uid,
-          error: err?.message || 'Failed to load conversations.',
+          error: getFriendlyErrorMessage(err, 'Failed to load conversations.'),
         }));
       }
     );
